@@ -6,6 +6,8 @@ source "${BASE_DIR}/lib/checks"
 source "${BASE_DIR}/lib/colours"
 source "${BASE_DIR}/lib/help"
 source "${BASE_DIR}/lib/messages"
+# Supported distros/versions, shared with the Jenkins pipeline library (read there with libraryResource)
+source "${BASE_DIR}/tds-fdw-ci-library/resources/postgresql.properties"
 
 # Language (force it so getopt messages are always in english, as the script)
 LANG=en_EN
@@ -14,11 +16,11 @@ LANG=en_EN
 SCRIPT=$(basename ${0})
 
 # Supported distributions and PostgreSQL versions
-SUPPORTEDDISTROS="rockylinux9 ubuntu24.04 opensuseleap16.0"
-SUPPORTEDPGVERS="14 15 16 17 18 19"
+SUPPORTEDDISTROS="$(echo ${SUPPORTEDDISTROS}|tr ',' ' ')"
+SUPPORTEDPGVERS="$(echo ${SUPPORTEDPGVERS}|tr ',' ' ')"
 
 # Ignored combinations, will exit without errors so the CI does not fail
-IGNOREDCOMBINATIONS=""
+IGNOREDCOMBINATIONS="$(echo ${IGNOREDCOMBINATIONS}|tr ',' ' ')"
 
 # Unattended debug disabled by default
 UNATTENDED_DEBUG="FALSE"
@@ -125,8 +127,8 @@ fi
 export SHORTDISTRO="$(echo ${DISTRO}|tr -d '.')"
 
 for IGNOREDCOMBINATION in ${IGNOREDCOMBINATIONS}; do
-  IGNOREDDISTRO=$(echo ${IGNOREDCOMBINATION}|cut -d'|' -f1)
-  IGNOREDVER=$(echo ${IGNOREDCOMBINATION}|cut -d'|' -f2)
+  IGNOREDDISTRO=$(echo ${IGNOREDCOMBINATION}|cut -d':' -f1)
+  IGNOREDVER=$(echo ${IGNOREDCOMBINATION}|cut -d':' -f2)
   if [ "${IGNOREDDISTRO}" == "${DISTRO}" ] && [ "${IGNOREDVER}" == "${PG_VER}" ]; then
     echo "${IGNOREDDISTRO} with PostgreSQL ${IGNOREDVER} is not available"
     exit 0

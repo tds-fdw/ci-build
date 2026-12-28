@@ -1,0 +1,33 @@
+// ci-build ref, resolved once so the library and the ci-build checkout always come from the same place.
+// (params are empty on the very first run, before configureMatrixParams has defined them)
+String ciBuildRepoUrl = 'https://github.com/tds-fdw/ci-build.git'
+String defaultCiBuildRef = 'master'
+String ciBuildRef = params.CI_BUILD_REF?.trim() ?: defaultCiBuildRef
+
+// Library loaded straight from git, so no Global Pipeline Library needs to be configured in Jenkins
+library(
+    identifier: "tds-fdw-ci@${ciBuildRef}",
+    retriever: modernSCM(
+        scm: [$class: 'GitSCMSource', remote: ciBuildRepoUrl],
+        libraryPath: 'tds-fdw-ci-library/'
+    )
+)
+
+configureMatrixParams(
+    ciBuildRefDefault: defaultCiBuildRef,
+    // TDS_FDW_MSG_HANDLER: default from postgresql.properties (override with tdsFdwMsgHandlerDefault)
+    postgresMinMessagesDefault: 'DEBUG3'
+)
+
+runTdsFdwMatrix(
+    ciBuildRepoUrl: ciBuildRepoUrl,
+    ciBuildRef: ciBuildRef,
+    checkoutInSubdir: 'tds_fdw',
+    useBranchSourceScm: true,
+    // PR code gets the CI secrets: only test PRs from users with write access to tds_fdw, or after one of
+    // them comments "test this please". Permissions are checked on GitHub with the job's GitHub credential.
+    requireApproval: true,
+    approvalRepo: 'tds-fdw/tds_fdw',
+    approvalCredentialsId: '51f31210-10bb-470d-9115-8e3902846b9b',
+    notifyPolicy: 'NONE'
+)

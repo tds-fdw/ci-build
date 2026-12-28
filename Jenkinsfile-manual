@@ -1,0 +1,49 @@
+// ci-build repo/ref, resolved once so the library and the ci-build checkout always come from the same place.
+// (params are empty on the very first run, before configureMatrixParams has defined them)
+// TODO: switch back to 'master' before merging (master has no library yet)
+String defaultCiBuildRef = 'pipelines'
+String ciBuildRepoUrl = params.CI_BUILD_REPO_URL?.trim() ?: 'https://github.com/tds-fdw/ci-build.git'
+String ciBuildRef = params.CI_BUILD_REF?.trim() ?: defaultCiBuildRef
+
+// Library loaded straight from git, so no Global Pipeline Library needs to be configured in Jenkins.
+// Taken from the selected ci-build repo/ref, so a fork or branch also tests its pipeline code.
+library(
+    identifier: "tds-fdw-ci@${ciBuildRef}",
+    retriever: modernSCM(
+        scm: [$class: 'GitSCMSource', remote: ciBuildRepoUrl],
+        libraryPath: 'tds-fdw-ci-library/'
+    )
+)
+
+configureMatrixParams(
+    ciBuildRefDefault: defaultCiBuildRef,
+    // POSTGRES_MIN_MESSAGES / TDS_FDW_MSG_HANDLER: defaults from postgresql.properties
+    // (override with postgresMinMessagesDefault / tdsFdwMsgHandlerDefault)
+    extraParams: [
+        string(
+            name: 'REPO_URL',
+            defaultValue: 'https://github.com/tds-fdw/tds_fdw.git',
+            description: 'tds_fdw Git repository URL to test'
+        ),
+        string(
+            name: 'REPO_BRANCH',
+            defaultValue: 'master',
+            description: 'tds_fdw branch, tag, or commit SHA'
+        ),
+        string(
+            name: 'CI_BUILD_REPO_URL',
+            defaultValue: 'https://github.com/tds-fdw/ci-build.git',
+            description: 'ci-build fork/repo URL (leave default for upstream)'
+        )
+    ]
+)
+
+runTdsFdwMatrix(
+    repoUrl: params.REPO_URL,
+    repoRef: params.REPO_BRANCH,
+    ciBuildRepoUrl: ciBuildRepoUrl,
+    ciBuildRef: ciBuildRef,
+    checkoutInSubdir: 'tds_fdw',
+    useBranchSourceScm: false,
+    notifyPolicy: 'NONE'
+)
